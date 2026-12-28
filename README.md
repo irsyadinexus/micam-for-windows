@@ -1,8 +1,10 @@
 # MiCam for Windows
 
-A desktop app for Windows 10/11 that shows live video from Xiaomi Home (Mi Home) CCTV cameras.
+A portable desktop app for Windows 10/11 that shows live video from Xiaomi Home (Mi Home) CCTV cameras.
 
 It is a native Windows counterpart to the Xiaomi Home Android app (`com.xiaomi.smarthome`) for the camera-viewing part: sign in with a Mi account, list the cameras paired in Mi Home, pick cameras on your local network, and watch them in a live grid.
+
+MiCam is a standalone C++ executable. Keep it in one folder with `go2rtc.exe`. It needs no installer, no Python, and no runtime dependencies.
 
 ![MiCam live view](docs/screenshot-live.png)
 
@@ -13,7 +15,7 @@ It is a native Windows counterpart to the Xiaomi Home Android app (`com.xiaomi.s
 - **Live view grid** with automatic, 1, 2, or 3 column layouts.
 - **WebRTC video** with automatic MSE fallback, through a bundled [go2rtc](https://github.com/AlexxIT/go2rtc) engine.
 - **Focus mode** for one camera (double-click a tile or click it in the sidebar), fullscreen with `F11`, and `Esc` to step back.
-- **Snapshots** saved to `Pictures\MiCam`, **mute/unmute**, and per-camera settings: name, video quality, and lens channel for dual-lens models.
+- **Snapshots** saved to `snapshots` in the MiCam folder, **mute/unmute**, and per-camera settings: name, video quality, and lens channel for dual-lens models.
 - **Account and camera removal** that also clears stored session tokens and streams.
 - **Windows Firewall helper** that adds a rule for the camera engine with a UAC prompt.
 - **Logs viewer** for troubleshooting.
@@ -22,47 +24,50 @@ It is a native Windows counterpart to the Xiaomi Home Android app (`com.xiaomi.s
 ## Requirements
 
 - Windows 10 or Windows 11, x64.
-- Python 3.10 or newer (tested with Python 3.12).
-- Microsoft Edge WebView2 Runtime. It is preinstalled on Windows 11; on Windows 10 install the Evergreen runtime from Microsoft.
-- `ffmpeg` on `PATH` only for the test suite's synthetic video source. Real Xiaomi cameras use the protocols built into the bundled engine.
+- Microsoft Edge for the app window. It is preinstalled on Windows 10 and 11. Without Edge, MiCam opens the default browser.
+- No Python and no runtime libraries are needed to run MiCam. The executable is statically linked and uses only Windows system DLLs.
 
 ## Quick start
 
-1. Clone the repository and open the folder.
-2. Double-click `run.bat`. On the first run it creates `.venv` and installs the two Python packages.
+The `dist\MiCam` folder is the portable app:
+
+```text
+dist\MiCam\
+  MiCam.exe
+  go2rtc.exe
+  LICENSE-go2rtc.txt
+```
+
+1. Copy the `dist\MiCam` folder anywhere you like, for example to a USB drive.
+2. Double-click `MiCam.exe`.
 3. Click **Sign in**, enter your Mi account, password, and server region, then complete the captcha or verification code if Xiaomi asks for one.
 4. Click **Add camera**, then **Add** next to the cameras that are on the same network as this PC.
 5. If the sidebar shows **Firewall · Action needed**, click it and approve the administrator prompt. Some cameras cannot send video without this rule.
-
-Manual start (PowerShell or cmd in the repository folder):
-
-```bat
-py -3.12 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe -m micam
-```
 
 Command-line options:
 
 | Option | Effect |
 | --- | --- |
-| `--browser` | Open the UI in an Edge app window or the default browser instead of the WebView2 window. |
-| `--headless` | Run only the local server and print its URL. |
+| `--browser` | Open the UI in the default browser instead of an Edge app window. |
+| `--headless` | Run only the local server and print its URL. Type `quit` on standard input or press Ctrl+C to stop it. |
 | `--port N` | Use a fixed local UI port (default: automatic). |
-| `--data-dir DIR` | Store settings, logs, and engine config in `DIR` instead of `%LOCALAPPDATA%\MiCam`. |
+| `--data-dir DIR` | Store settings, logs, and engine config in `DIR`. |
+| `--snapshot-dir DIR` | Store snapshots in `DIR`. |
+| `--version` | Print the version and exit. |
+| `--help` | Print the options and exit. |
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  UI["MiCam UI<br/>WebView2 / Edge"] -->|"HTTP + WebSocket on 127.0.0.1"| SRV["MiCam Python server<br/>(state, catalog, snapshots)"]
-  SRV -->|"local API"| ENG["go2rtc engine<br/>(bundled bin/go2rtc.exe)"]
+  UI["MiCam UI<br/>Edge app window / browser"] -->|"HTTP + WebSocket on 127.0.0.1"| SRV["MiCam.exe C++ server<br/>(state, catalog, snapshots)"]
+  SRV -->|"local API"| ENG["go2rtc engine<br/>(go2rtc.exe in the same folder)"]
   ENG -->|"cloud API: sign-in, device list, keys"| XIAOMI["Xiaomi cloud"]
   ENG <-->|"LAN stream: CS2 / TUTK / RTP"| CAM["Xiaomi camera"]
 ```
 
-- The Python server (`micam/`) owns the camera catalog, sign-in flow, snapshots, and firewall rule. It starts the bundled go2rtc engine on loopback ports and registers one stream per camera.
-- The browser UI (`web/`) is plain HTML, CSS, and JavaScript. `web/video-rtc.js` is the MIT-licensed player from go2rtc. The WebSocket at `/g2r/ws` is relayed to the engine, so the engine keeps its origin checks.
+- `MiCam.exe` owns the camera catalog, sign-in flow, snapshots, firewall rule, and the embedded web UI. It starts `go2rtc.exe` from the same folder on loopback ports and registers one stream per camera.
+- The browser UI (`web/`) is plain HTML, CSS, and JavaScript and is embedded in the executable. `web/video-rtc.js` is the MIT-licensed player from go2rtc. The WebSocket at `/g2r/ws` is relayed to the engine, so the engine keeps its origin checks.
 - The engine uses go2rtc's Xiaomi cloud client and protocols: CS2, TUTK, and Xiaomi's local RTP variants. See [go2rtc Xiaomi devices](https://github.com/AlexxIT/go2rtc/blob/master/internal/xiaomi/DEVICES.md) for the full model list.
 
 ## Supported cameras
@@ -83,11 +88,14 @@ See **Add camera** in the app for the models reported by your account. Some came
 
 ## Data and privacy
 
+By default MiCam stores its data in the same folder as the executable, so the folder stays portable:
+
 | What | Where |
 | --- | --- |
-| Settings, catalog, engine config, logs | `%LOCALAPPDATA%\MiCam` (engine config: `go2rtc.yaml`, app log: `logs\app.log`, engine log: `logs\go2rtc.log`) |
-| Snapshots | `%USERPROFILE%\Pictures\MiCam` |
-| WebView2 profile | `%LOCALAPPDATA%\MiCam\webview` |
+| Settings, catalog, engine config, logs | `data` beside `MiCam.exe` (`go2rtc.yaml`, `catalog.json`, `logs\app.log`, `logs\go2rtc.log`). If the folder is read-only, `%LOCALAPPDATA%\MiCam` instead. |
+| Snapshots | `snapshots` beside `MiCam.exe`. If the folder is read-only, `%USERPROFILE%\Pictures\MiCam`. |
+| Edge app window profile | `data\edge-app` |
+| Overrides | Environment variables `MICAM_DATA_DIR` and `MICAM_SNAPSHOT_DIR`, or the `--data-dir` and `--snapshot-dir` options. |
 
 - `go2rtc.yaml` stores your Mi account session tokens so you stay signed in. Keep this folder private. **Remove Mi account** in the sidebar deletes the token and the cameras that belong to that account.
 - The local UI port is random and serves only loopback clients. POST endpoints require the `X-MiCam` header and a matching `Origin` header. Camera stream sources are never sent to the browser.
@@ -108,23 +116,52 @@ See **Add camera** in the app for the models reported by your account. Some came
 - **Empty camera list:** pick the same server region as Mi Home. Sign out and sign in again to change it.
 - **Camera added but no video:** confirm that the camera IP shown in **Add camera** is on the same LAN, click **Firewall** to allow the engine, and try another quality setting in **Camera settings**.
 - **Sign-in fails:** Xiaomi may ask for a captcha or a verification code. Use **Start over** in the sign-in dialog if the code expires.
-- **App does not open:** start it from a terminal with `.venv\Scripts\python.exe -m micam` to see the error, or check `%LOCALAPPDATA%\MiCam\logs\app.log`.
-- **The engine is missing:** some antivirus programs quarantine `bin\go2rtc.exe`. Restore it from quarantine, or download the [go2rtc v1.11.0 win64 build](https://github.com/AlexxIT/go2rtc/releases/tag/v1.11.0) and put `go2rtc.exe` in `bin\`.
+- **App does not open:** run `MiCam.exe --help` in a terminal, or check `logs\app.log` in the data folder.
+- **The engine is missing:** `MiCam.exe` prints a message or shows a dialog when `go2rtc.exe` is not in the same folder. Some antivirus programs quarantine `go2rtc.exe`. Restore it from quarantine, or download the [go2rtc v1.11.0 win64 build](https://github.com/AlexxIT/go2rtc/releases/tag/v1.11.0) and put `go2rtc.exe` beside `MiCam.exe`.
+- **MiCam is already running:** each data folder allows one instance. Use `--data-dir` to run a second instance with another folder.
+
+## Build from source
+
+MiCam is written in C++20 and uses only the Windows SDK and Winsock. The build script uses LLVM-MinGW (clang++ and llvm-windres):
+
+```bat
+winget install MartinStorsjo.LLVM-MinGW.UCRT
+build.bat
+```
+
+`build.bat` finds `clang++` and `llvm-windres` on `PATH`, or in the default WinGet package folder. It compiles `src\*.cpp` with static linking, embeds `web\*` and the manifest as resources, and writes `dist\MiCam\MiCam.exe`. The resulting `MiCam.exe` imports only Windows system DLLs.
+
+The source layout:
+
+| Path | Contents |
+| --- | --- |
+| `src\main.cpp` | Entry point, command-line options, data folders, single-instance lock, shutdown. |
+| `src\server.cpp` | Loopback HTTP server, embedded static files, API routes, WebSocket tunnel. |
+| `src\service.cpp` | Camera catalog, sign-in flow, snapshots, firewall, folder actions. |
+| `src\go2rtc.cpp` | Engine process control (job object), config file, API client, log tail. |
+| `src\catalog.cpp` | Camera model and catalog persistence. |
+| `src\net.cpp`, `src\common.cpp`, `src\json.hpp` | HTTP client, JSON, paths, logging, crypto helpers. |
+| `src\desktop.cpp` | Edge app window and default browser launcher. |
+| `web\` | HTML, CSS, and JavaScript UI, embedded in the executable. |
+| `res\` | Resource script, application manifest, version info. |
+| `tests\` | Black-box tests that drive `dist\MiCam\MiCam.exe`. |
 
 ## Development
 
+The test suite drives the built `dist\MiCam\MiCam.exe` as a black box. It needs Python 3.10+ with `pytest` and `pyyaml`:
+
 ```bat
+build.bat
+py -3 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .venv\Scripts\python.exe -m pytest
 ```
 
-The test suite starts the real go2rtc engine with a temporary data folder and a virtual `ffmpeg` test source, then checks the HTTP API, origin and header checks, snapshot capture, WebSocket media tunnel, camera CRUD, sign-in steps with a mocked engine response, and account logout with an engine restart. Tests that need `ffmpeg` or `node` are skipped when those tools are not on `PATH`.
+The tests start the real executable in `--headless` mode with a temporary data folder, then check the CLI, the HTTP API, origin and header checks, the embedded UI and security headers, snapshot capture, the WebSocket media tunnel, camera CRUD through the engine config, sign-in validation, logout with an engine restart, logs, and startup with a corrupt catalog. Tests that need `ffmpeg` or `node` are skipped when those tools are not on `PATH`.
 
 ## Third-party components
 
 | Component | License | Location |
 | --- | --- | --- |
-| [go2rtc](https://github.com/AlexxIT/go2rtc) v1.11.0 engine | MIT | `bin/go2rtc.exe`, `bin/LICENSE-go2rtc.txt` |
-| `video-rtc.js` from go2rtc | MIT | `web/video-rtc.js` |
-| [pywebview](https://pywebview.flowrl.com/) | BSD-3-Clause | Python package |
-| [PyYAML](https://pyyaml.org/) | MIT | Python package |
+| [go2rtc](https://github.com/AlexxIT/go2rtc) v1.11.0 engine | MIT | `dist\MiCam\go2rtc.exe`, `dist\MiCam\LICENSE-go2rtc.txt` |
+| `video-rtc.js` from go2rtc | MIT | `web\video-rtc.js` |
