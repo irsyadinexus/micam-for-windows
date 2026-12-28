@@ -28,11 +28,11 @@ const ICON = {
 
 const REGIONS = [
   ['cn', 'China (cn)'],
+  ['sg', 'Singapore — Indonesia, Southeast Asia (sg)'],
   ['de', 'Europe (de)'],
-  ['i2', 'India (i2)'],
-  ['in', 'International (in)'],
+  ['in', 'India (in)'],
+  ['i2', 'India, older accounts (i2)'],
   ['ru', 'Russia (ru)'],
-  ['sg', 'Singapore (sg)'],
   ['tw', 'Taiwan (tw)'],
   ['us', 'United States (us)'],
 ];
@@ -805,7 +805,7 @@ function openLoginModal() {
         <div class="field"><label for="li-user">Mi account</label><input id="li-user" type="text" placeholder="Phone, email or Mi ID" autocomplete="username" spellcheck="false"></div>
         <div class="field"><label for="li-pass">Password</label><input id="li-pass" type="password" placeholder="Password" autocomplete="current-password"></div>
         <div class="field"><label for="li-region">Server region</label><select id="li-region">${regionOptions}</select>
-          <div class="hint">This is the region selected in Mi Home. The wrong region loads an empty camera list.</div></div>
+          <div class="hint">This is the region selected in Mi Home. Mi Home has no separate server for Indonesia: accounts and devices in Indonesia, Malaysia, Singapore, the Philippines, Thailand, and Vietnam use the Singapore (sg) server. The wrong region loads an empty camera list.</div></div>
         <div class="modal-foot">
           <button type="button" class="btn ghost" data-act="cancel">Cancel</button>
           <button type="submit" class="btn primary">Sign in</button>

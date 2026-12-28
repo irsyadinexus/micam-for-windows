@@ -255,6 +255,7 @@ def test_ui_static_files_and_security_headers(live_app):
     assert "script-src 'self'" in headers["Content-Security-Policy"]
     status, body, _ = http(live_app.base + "/app.js")
     assert status == 200 and b"CameraTileElement" in body
+    assert b"Indonesia" in body and b"'sg'" in body
     status, body, _ = http(live_app.base + "/style.css")
     assert status == 200
     status, body, _ = http(live_app.base + "/video-rtc.js")
