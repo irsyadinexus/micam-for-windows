@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiCam for Windows</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='2' y='2' width='36' height='36' rx='10' fill='%23ff6a00'/%3E%3Cpath d='M8.5 20c3-6 7-9 11.5-9s8.5 3 11.5 9c-3 6-7 9-11.5 9s-8.5-3-11.5-9Z' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='20' r='4.2' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="38" height="38">
+            <rect x="2" y="2" width="36" height="36" rx="10" fill="#ff6a00"/>
+            <path d="M8.5 20c3-6 7-9 11.5-9s8.5 3 11.5 9c-3 6-7 9-11.5 9s-8.5-3-11.5-9Z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>
+            <circle cx="20" cy="20" r="4.2" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">MiCam</div>
+          <div class="brand-sub">Xiaomi Home CCTV for Windows</div>
+        </div>
+      </div>
+
+      <section class="side-block">
+        <div class="side-title">
+          <span>Mi account</span>
+          <button id="btn-signin" class="mini-btn" type="button">+ Sign in</button>
+        </div>
+        <div id="accounts" class="accounts"></div>
+      </section>
+
+      <section class="side-block grow">
+        <div class="side-title">
+          <span>Cameras <span id="cam-count" class="pill-count">0</span></span>
+          <button id="btn-add" class="mini-btn" type="button">+ Add camera</button>
+        </div>
+        <nav id="cam-list" class="cam-list" aria-label="Cameras"></nav>
+      </section>
+
+      <footer class="side-footer">
+        <button id="btn-firewall" class="side-row" type="button">
+          <span class="fw-indicator" id="fw-indicator"></span>
+          <span class="side-row-label">Firewall</span>
+          <span class="side-row-meta" id="fw-text">Checking</span>
+        </button>
+        <button id="btn-logs" class="side-row" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span class="side-row-label">Logs</span>
+        </button>
+        <button id="btn-folder" class="side-row" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+          <span class="side-row-label">Data folder</span>
+        </button>
+        <div class="version" id="version-line">MiCam</div>
+      </footer>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="view-title">Live view</h1>
+          <p id="view-sub" class="topbar-sub">Loading…</p>
+        </div>
+        <div class="topbar-tools">
+          <button id="btn-back" class="btn small ghost" type="button" hidden>&larr; All cameras</button>
+          <div class="seg" id="density" role="group" aria-label="Grid columns" title="Tiles per row">
+            <button type="button" data-cols="auto" class="on">Auto</button>
+            <button type="button" data-cols="1">1</button>
+            <button type="button" data-cols="2">2</button>
+            <button type="button" data-cols="3">3</button>
+          </div>
+          <button id="btn-fullscreen" class="icon-btn" type="button" title="Fullscreen (F11)" aria-label="Toggle fullscreen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="stage" id="stage">
+        <div id="grid" class="grid" data-cols="auto"></div>
+        <div id="empty" class="empty" hidden></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="modal-root"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

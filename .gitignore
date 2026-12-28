@@ -1,0 +1,15 @@
+# local environment
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# research, scratch files and local test data
+_research/
+data/
+*.log
+
+# build output
+build/
+dist/
+*.spec
