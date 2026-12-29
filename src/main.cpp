@@ -255,7 +255,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
                     } else if (opts.browser) {
                         run_default_browser(url, g_stop_event);
                     } else {
-                        run_edge_app(url, data_dir, g_stop_event);
+                        run_edge_app(url, data_dir, g_stop_event, [server] { return server->last_activity_ms(); });
                     }
                 }
             }

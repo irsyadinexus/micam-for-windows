@@ -169,6 +169,7 @@ void HttpServer::accept_loop() {
         if (ready <= 0) continue;
         SOCKET client = accept(listen_, nullptr, nullptr);
         if (client == INVALID_SOCKET) continue;
+        last_activity_.store(GetTickCount64());
         if (!running_) {
             closesocket(client);
             break;
