@@ -28,22 +28,26 @@ std::wstring process_command_line(DWORD pid) {
         return ntdll ? reinterpret_cast<NtQueryInformationProcessFn>(GetProcAddress(ntdll, "NtQueryInformationProcess")) : nullptr;
     }();
     if (!query) return {};
-    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
-    if (!process) return {};
-    std::wstring command;
     constexpr ULONG kProcessCommandLineInformation = 60;
-    ULONG size = 0;
-    query(process, kProcessCommandLineInformation, nullptr, 0, &size);
-    if (size > 0) {
-        std::vector<unsigned char> buffer(size + sizeof(wchar_t), 0);
-        ULONG returned = 0;
-        if (query(process, kProcessCommandLineInformation, buffer.data(), size, &returned) == 0) {
-            auto* text = reinterpret_cast<UnicodeStringLocal*>(buffer.data());
-            if (text->Buffer && text->Length > 0) command.assign(text->Buffer, text->Length / sizeof(wchar_t));
+    const DWORD masks[] = {PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_QUERY_INFORMATION | PROCESS_VM_READ};
+    for (DWORD mask : masks) {
+        HANDLE process = OpenProcess(mask, FALSE, pid);
+        if (!process) continue;
+        std::wstring command;
+        ULONG size = 0;
+        query(process, kProcessCommandLineInformation, nullptr, 0, &size);
+        if (size > 0) {
+            std::vector<unsigned char> buffer(size + sizeof(wchar_t), 0);
+            ULONG returned = 0;
+            if (query(process, kProcessCommandLineInformation, buffer.data(), size, &returned) == 0) {
+                auto* text = reinterpret_cast<UnicodeStringLocal*>(buffer.data());
+                if (text->Buffer && text->Length > 0) command.assign(text->Buffer, text->Length / sizeof(wchar_t));
+            }
         }
+        CloseHandle(process);
+        if (!command.empty()) return command;
     }
-    CloseHandle(process);
-    return command;
+    return {};
 }
 
 // Edge browser processes (including children) that use our app profile.
@@ -119,14 +123,23 @@ void run_edge_app(const std::string& url, const std::wstring& data_dir, HANDLE s
     bool page_requested = false;
     ULONGLONG absent_since = 0;
     for (;;) {
-        if (WaitForSingleObject(stop_event, 250) == WAIT_OBJECT_0) {
+        if (WaitForSingleObject(stop_event, 0) == WAIT_OBJECT_0) {
             kill_profile_edges(profile);
             WaitForSingleObject(pi.hProcess, 3000);
             break;
         }
+        // Phase 1: the process we started still runs, so the window is open.
+        if (WaitForSingleObject(pi.hProcess, 0) == WAIT_TIMEOUT) {
+            absent_since = 0;
+            WaitForSingleObject(stop_event, 250);
+            continue;
+        }
+        // Phase 2: that process exited (Edge first-run handoff or window closed).
+        // Fall back to watching every Edge process that uses the profile.
         if (last_activity_ms && !page_requested && last_activity_ms() >= launch_time) page_requested = true;
         if (!profile_edge_pids(profile).empty()) {
             absent_since = 0;
+            WaitForSingleObject(stop_event, 250);
             continue;
         }
         ULONGLONG now = GetTickCount64();
@@ -135,6 +148,11 @@ void run_edge_app(const std::string& url, const std::wstring& data_dir, HANDLE s
         // request arrived, wait longer for a first-run browser relaunch.
         ULONGLONG grace = page_requested ? 2500 : 15000;
         if (now - absent_since >= grace) break;
+        if (WaitForSingleObject(stop_event, 250) == WAIT_OBJECT_0) {
+            kill_profile_edges(profile);
+            WaitForSingleObject(pi.hProcess, 3000);
+            break;
+        }
     }
     CloseHandle(pi.hProcess);
 }
